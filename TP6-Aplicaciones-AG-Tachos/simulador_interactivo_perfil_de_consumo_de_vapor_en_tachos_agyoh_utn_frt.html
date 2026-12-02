@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Interactivo: Perfil de Consumo de Vapor en Tachos (AGyOH - UTN-FRT)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    /* Estilo personalizado para sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0284c7;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra Superior Académica -->
+  <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-sky-100 text-sky-800 tracking-wide uppercase">
+            AGyOH • UTN-FRT • TP N°6
+          </span>
+          <span class="text-xs text-slate-500 hidden sm:inline">Optimización Continua de Scheduling</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">
+          Simulador Interactivo: Perfil de Consumo de Vapor en Tachos
+        </h1>
+      </div>
+
+      <!-- Botones Rápidos de Escenarios Clave -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-optimo" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+          1. Cronograma Óptimo
+        </button>
+        <button id="btn-trivial1" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition cursor-pointer">
+          2. Trivial 1: Todos Juntos
+        </button>
+        <button id="btn-trivial2" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition cursor-pointer">
+          3. Trivial 2: Uno Tras Otro
+        </button>
+        <button id="btn-desbalanceado" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">
+          4. Subóptimo Desbalanceado
+        </button>
+        <button id="btn-aleatorio" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-slate-700 hover:bg-slate-800 text-white shadow-sm transition cursor-pointer">
+          5. Cronograma Aleatorio
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+
+    <!-- Panel de Controles Superiores -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+
+        <!-- Control Cantidad de Tachos N -->
+        <div class="md:col-span-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="slider-n" class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Cantidad de Tachos (N)
+            </label>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-n-minus" class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center border border-slate-300 cursor-pointer" title="Reducir N">−</button>
+              <span id="val-n" class="font-mono-num text-base font-bold text-sky-700 w-8 text-center">10</span>
+              <button id="btn-n-plus" class="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center border border-slate-300 cursor-pointer" title="Aumentar N">+</button>
+            </div>
+          </div>
+          <input id="slider-n" type="range" min="5" max="20" step="1" value="10" class="w-full" />
+          <div class="flex justify-between text-[11px] text-slate-400 font-mono-num">
+            <span>5 tachos</span>
+            <span>12</span>
+            <span>20 tachos</span>
+          </div>
+        </div>
+
+        <!-- Control Duración Total del Ciclo tMAX -->
+        <div class="md:col-span-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="slider-tmax" class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Duración Total Ciclo (tMAX)
+            </label>
+            <span id="val-tmax" class="font-mono-num text-base font-bold text-emerald-700">4.78 u.t.</span>
+          </div>
+          <input id="slider-tmax" type="range" min="1.0" max="10.0" step="0.01" value="4.78" class="w-full" />
+          <div class="flex justify-between text-[11px] text-slate-400 font-mono-num">
+            <span>1.00 (Juntos)</span>
+            <span id="lbl-tmax-mid">5.50</span>
+            <span id="lbl-tmax-max">10.00 (Serie)</span>
+          </div>
+        </div>
+
+        <!-- Toggles Visuales de Bandas e Individuales -->
+        <div class="md:col-span-4 flex flex-col sm:flex-row md:flex-col justify-center gap-2 border-t md:border-t-0 md:border-l border-slate-200 pt-3 md:pt-0 md:pl-4">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-700">
+            <input id="chk-banda-pico" type="checkbox" checked class="rounded text-rose-600 focus:ring-rose-500 w-4 h-4 cursor-pointer">
+            <span class="inline-block w-3 h-3 rounded-sm bg-rose-500/25 border border-rose-500"></span>
+            <span>Mostrar Banda ΔPico (V_max − Media)</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-700">
+            <input id="chk-banda-15" type="checkbox" checked class="rounded text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer">
+            <span class="inline-block w-3 h-3 rounded-sm bg-amber-400/25 border border-amber-500"></span>
+            <span>Mostrar Banda Tolerancia ±15%</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-700">
+            <input id="chk-parabolas" type="checkbox" checked class="rounded text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer">
+            <span class="inline-block w-3 h-3 rounded-sm border border-dashed border-sky-600"></span>
+            <span>Mostrar Parábolas Individuales</span>
+          </label>
+        </div>
+
+      </div>
+
+      <!-- Fila Inferior: Configuración Manual de Pesos de la Función Fitness -->
+      <div class="mt-3 pt-3 border-t border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+            Pesos Función Fitness:
+          </span>
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+            <input id="chk-auto-pesos" type="checkbox" checked class="rounded text-sky-600 focus:ring-sky-500 w-3.5 h-3.5 cursor-pointer">
+            <span>Auto-calibrar según N</span>
+          </label>
+          <button id="btn-reset-pesos" type="button" class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer" title="Aplicar pesos sugeridos en el documento para el N actual">
+            Restaurar sugeridos (N)
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 flex-1 lg:max-w-3xl">
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+            <label for="input-w0" class="text-xs font-medium text-slate-700" title="Peso Varianza del Vapor (F_var)">
+              w₀ <span class="text-[10px] text-slate-400">(Var)</span>
+            </label>
+            <input id="input-w0" type="number" step="0.1" min="0" value="10.0" class="font-mono-num text-xs font-semibold text-slate-800 w-16 text-right bg-white border border-slate-300 rounded px-1.5 py-0.5 focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+            <label for="input-w1" class="text-xs font-medium text-slate-700" title="Peso Duración Total del Ciclo (tMAX)">
+              w₁ <span class="text-[10px] text-slate-400">(Tiempo)</span>
+            </label>
+            <input id="input-w1" type="number" step="0.01" min="0" value="1.0" class="font-mono-num text-xs font-semibold text-slate-800 w-16 text-right bg-white border border-slate-300 rounded px-1.5 py-0.5 focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+            <label for="input-w2" class="text-xs font-medium text-slate-700" title="Peso Restricción Anti-Arranque Simultáneo (R_juntos)">
+              w₂ <span class="text-[10px] text-slate-400">(Juntos)</span>
+            </label>
+            <input id="input-w2" type="number" step="0.5" min="0" value="28.0" class="font-mono-num text-xs font-semibold text-slate-800 w-16 text-right bg-white border border-slate-300 rounded px-1.5 py-0.5 focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+            <label for="input-w3" class="text-xs font-medium text-slate-700" title="Peso Restricción Anti-Arranque en Serie (R_serie)">
+              w₃ <span class="text-[10px] text-slate-400">(Serie)</span>
+            </label>
+            <input id="input-w3" type="number" step="0.5" min="0" value="6.0" class="font-mono-num text-xs font-semibold text-slate-800 w-16 text-right bg-white border border-slate-300 rounded px-1.5 py-0.5 focus:outline-none focus:border-sky-500" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Diagnóstico Térmico en Tiempo Real + Tarjetas KPI -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <!-- Diagnóstico Operativo -->
+      <div id="diagnostico-card" class="lg:col-span-4 rounded-xl border p-3.5 shadow-sm flex flex-col justify-between transition-colors duration-200 bg-emerald-50 border-emerald-200">
+        <div class="flex items-start gap-2.5">
+          <div id="diagnostico-icon" class="mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-emerald-600 text-white font-bold text-sm">
+            ✓
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Estado Térmico del Ingenio</div>
+            <h2 id="diagnostico-titulo" class="text-sm font-bold text-emerald-900 mt-0.5">
+              Régimen Estable — Meseta Óptima
+            </h2>
+            <p id="diagnostico-desc" class="text-xs text-emerald-800 mt-1 leading-relaxed">
+              Solapamiento equilibrado (2 a 3 tachos). La caldera bagacera opera estable sin quemar gas natural ni ventear vapor.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs Numéricos -->
+      <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Media Meseta / Global</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="kpi-media-meseta" class="font-mono-num text-xl font-bold text-amber-600">1.58</span>
+            <span class="text-xs text-slate-400 font-mono-num">/ <span id="kpi-media-global">1.39</span></span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">u.v. normalizadas</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Varianza (σ²) / Desvío (σ)</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="kpi-varianza" class="font-mono-num text-xl font-bold text-slate-800">0.128</span>
+            <span class="text-xs text-slate-500 font-mono-num">(σ=<span id="kpi-std">0.358</span>)</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">Estabilidad del ciclo</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Diferencia Pico vs. Media</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="kpi-delta-pico" class="font-mono-num text-xl font-bold text-rose-600">+0.07</span>
+            <span id="kpi-delta-pct" class="font-mono-num text-xs font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">+4.4%</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">
+            Pico: <span id="kpi-vmax" class="font-mono-num font-semibold">1.65</span> • Valle: <span id="kpi-vmin" class="font-mono-num font-semibold">1.50</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Fitness Estimado (AG)</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="kpi-fitness" class="font-mono-num text-xl font-bold text-sky-700">0.1416</span>
+            <span id="kpi-costo-g" class="text-[11px] text-slate-400 font-mono-num">(G=6.06)</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">
+            Compresión: <span id="kpi-compresion" class="font-mono-num font-semibold text-emerald-700">-52.2%</span> vs serie
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gráfico Principal Interactivo: Perfil de Consumo de Vapor -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Perfil de Consumo de Vapor (Interactivo)</h2>
+          <p class="text-xs text-slate-500">
+            <span class="font-semibold text-sky-700">Arrastra la curva negra de Vapor Total</span> horizontalmente (cambia tMAX) o verticalmente (cambia altura de meseta), o arrastra cualquier parábola individual.
+          </p>
+        </div>
+        <div id="interaction-badge" class="self-start sm:self-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+          Modo: Listo para arrastrar
+        </div>
+      </div>
+
+      <div class="relative w-full h-[360px] sm:h-[410px] bg-slate-50/50 rounded-lg border border-slate-200 overflow-hidden">
+        <canvas id="canvas-vapor"></canvas>
+      </div>
+    </section>
+
+    <!-- Gráfico Secundario Sincronizado: Diagrama de Gantt -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Cronograma de Arranques Sincronizado (Diagrama de Gantt)</h2>
+          <p class="text-xs text-slate-500">
+            Arrastra horizontalmente cualquier barra para desplazar el arranque <span class="font-mono-num">t₀,i</span> de un tacho individual y observar huecos o amontonamientos.
+          </p>
+        </div>
+        <div class="text-xs font-mono-num text-slate-500">
+          Duración por tacho = 1.00 u.t.
+        </div>
+      </div>
+
+      <div id="gantt-container" class="relative w-full h-[250px] sm:h-[290px] bg-slate-50/50 rounded-lg border border-slate-200 overflow-hidden">
+        <canvas id="canvas-gantt"></canvas>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL DE LA APLICACIÓN
+    // =========================================================================
+    const state = {
+      N: 10,
+      t0: [], // Arreglo de N tiempos de inicio normalizados con min(t0) = 0
+      w0: 10.0,
+      w1: 1.0,
+      w2: 28.0,
+      w3: 6.0,
+      autoPesos: true,
+      showBandaPico: true,
+      showBanda15: true,
+      showParabolas: true,
+      // Estado de interacción con el mouse / touch
+      dragMode: null, // 'curve' | 'tacho'
+      dragIndex: -1,
+      dragStartX: 0,
+      dragStartY: 0,
+      dragInitialT0: [],
+      dragInitialTMax: 0,
+      hoverTarget: null, // { type: 'curve' | 'tacho', index: number }
+      mousePos: null
+    };
+
+    const PALETTE = [
+      '#0284c7', '#0d9488', '#16a34a', '#65a30d', '#ca8a04',
+      '#ea580c', '#dc2626', '#db2777', '#9333ea', '#4f46e5',
+      '#2563eb', '#0891b2', '#059669', '#84cc16', '#eab308',
+      '#f97316', '#e11d48', '#c026d3', '#7c3aed', '#4338ca'
+    ];
+
+    // =========================================================================
+    // FUNCIONES FÍSICAS DEL MODELO DE VAPOR
+    // =========================================================================
+    function vaporTacho(t, t0) {
+      if (t <= t0 || t >= t0 + 1.0) return 0.0;
+      const u = 2.0 * t0 - 2.0 * t + 1.0;
+      return 1.0 - u * u;
+    }
+
+    function vaporTotal(t, t0Array) {
+      let sum = 0.0;
+      for (let i = 0; i < t0Array.length; i++) {
+        const start = t0Array[i];
+        if (t > start && t < start + 1.0) {
+          const u = 2.0 * start - 2.0 * t + 1.0;
+          sum += 1.0 - u * u;
+        }
+      }
+      return sum;
+    }
+
+    function normalizarT0(arr) {
+      const minVal = Math.min(...arr);
+      return arr.map(v => Math.max(0.0, v - minVal));
+    }
+
+    function getTMax(arr) {
+      return Math.max(...arr) + 1.0;
+    }
+
+    // =========================================================================
+    // CALIBRACIÓN DE PESOS SEGÚN N (Tabla Sección 4 y 6 del documento)
+    // =========================================================================
+    function getPesosSugeridos(N) {
+      const w0 = 10.0;
+      const w1 = Number((10.0 / N).toFixed(2));
+
+      let w2;
+      if (N <= 5) w2 = 25.0;
+      else if (N <= 10) w2 = 25.0 + ((N - 5) / 5.0) * 3.0;
+      else if (N <= 15) w2 = 28.0 + ((N - 10) / 5.0) * 2.0;
+      else w2 = 30.0;
+
+      const w3 = 5.0 + ((N - 5) / 15.0) * 3.0;
+
+      return {
+        w0,
+        w1,
+        w2: Number(w2.toFixed(1)),
+        w3: Number(w3.toFixed(1))
+      };
+    }
+
+    function aplicarPesosSugeridos(N) {
+      const sug = getPesosSugeridos(N);
+      state.w0 = sug.w0;
+      state.w1 = sug.w1;
+      state.w2 = sug.w2;
+      state.w3 = sug.w3;
+      sincronizarInputsPesos();
+    }
+
+    function sincronizarInputsPesos() {
+      document.getElementById('input-w0').value = state.w0;
+      document.getElementById('input-w1').value = state.w1;
+      document.getElementById('input-w2').value = state.w2;
+      document.getElementById('input-w3').value = state.w3;
+    }
+
+    // =========================================================================
+    // GENERADORES DE ESCENARIOS PREDEFINIDOS
+    // =========================================================================
+    function setEscenarioOptimo(N) {
+      const step = 0.42;
+      const arr = [];
+      for (let i = 0; i < N; i++) {
+        arr.push(i * step);
+      }
+      state.t0 = normalizarT0(arr);
+    }
+
+    function setEscenarioTrivial1(N) {
+      state.t0 = new Array(N).fill(0.0);
+    }
+
+    function setEscenarioTrivial2(N) {
+      const arr = [];
+      for (let i = 0; i < N; i++) {
+        arr.push(i * 1.0);
+      }
+      state.t0 = arr;
+    }
+
+    function setEscenarioDesbalanceado(N) {
+      const mitad = Math.floor(N / 2);
+      const arr = [];
+      let t = 0.0;
+      for (let i = 0; i < mitad; i++) {
+        arr.push(t);
+        t += 0.85;
+      }
+      for (let i = mitad; i < N; i++) {
+        arr.push(t);
+        t += 0.22;
+      }
+      state.t0 = normalizarT0(arr);
+    }
+
+    function setEscenarioAleatorio(N) {
+      const maxSpan = 0.75 * (N - 1);
+      const arr = [];
+      for (let i = 0; i < N; i++) {
+        arr.push(Math.random() * maxSpan);
+      }
+      arr.sort((a, b) => a - b);
+      state.t0 = normalizarT0(arr);
+    }
+
+    function escalarATMax(nuevoTMax, baseT0 = null) {
+      const origen = baseT0 || state.t0;
+      const clampedTMax = Math.max(1.0, Math.min(state.N * 1.15, nuevoTMax));
+      const spanActual = Math.max(...origen);
+      const spanNuevo = clampedTMax - 1.0;
+
+      if (spanNuevo <= 1e-4) {
+        state.t0 = new Array(state.N).fill(0.0);
+        return;
+      }
+
+      if (spanActual <= 1e-4) {
+        const arr = [];
+        for (let i = 0; i < state.N; i++) {
+          arr.push((i / Math.max(1, state.N - 1)) * spanNuevo);
+        }
+        state.t0 = arr;
+        return;
+      }
+
+      const factor = spanNuevo / spanActual;
+      state.t0 = origen.map(v => v * factor);
+    }
+
+    // =========================================================================
+    // CÁLCULO DE MÉTRICAS ESTADÍSTICAS Y FITNESS ESTIMADO
+    // =========================================================================
+    function calcularMetricas() {
+      const N = state.N;
+      const tMax = getTMax(state.t0);
+      const M = 400;
+      const dt = tMax / M;
+
+      let sum = 0.0;
+      let vMax = 0.0;
+      let tAtVMax = 0.0;
+      const muestras = [];
+
+      for (let k = 0; k <= M; k++) {
+        const t = k * dt;
+        const v = vaporTotal(t, state.t0);
+        muestras.push({ t, v });
+        sum += v;
+        if (v > vMax) {
+          vMax = v;
+          tAtVMax = t;
+        }
+      }
+
+      const mediaGlobal = sum / muestras.length;
+
+      let sumSq = 0.0;
+      for (let k = 0; k < muestras.length; k++) {
+        const diff = muestras[k].v - mediaGlobal;
+        sumSq += diff * diff;
+      }
+      const varianza = sumSq / muestras.length;
+      const std = Math.sqrt(varianza);
+
+      // Meseta interior [0.5, tMax - 0.5]
+      const tMesetaIni = tMax > 1.2 ? 0.5 : 0.0;
+      const tMesetaFin = tMax > 1.2 ? tMax - 0.5 : tMax;
+      let sumMeseta = 0.0;
+      let countMeseta = 0;
+      let vMinMeseta = Infinity;
+
+      for (let k = 0; k < muestras.length; k++) {
+        const { t, v } = muestras[k];
+        if (t >= tMesetaIni && t <= tMesetaFin) {
+          sumMeseta += v;
+          countMeseta++;
+          if (v < vMinMeseta) vMinMeseta = v;
+        }
+      }
+      const mediaMeseta = countMeseta > 0 ? sumMeseta / countMeseta : mediaGlobal;
+      if (!Number.isFinite(vMinMeseta)) vMinMeseta = 0.0;
+
+      const deltaPico = Math.max(0.0, vMax - mediaMeseta);
+      const deltaPicoPct = mediaMeseta > 1e-6 ? (deltaPico / mediaMeseta) * 100.0 : 0.0;
+      const caidaVallePct = mediaMeseta > 1e-6 ? ((mediaMeseta - vMinMeseta) / mediaMeseta) * 100.0 : 0.0;
+
+      // Fitness estimado según implementacion-ga-tachos-azucar.md
+      // G(x) = w0 * F_var + w1 * t_MAX + w2 * R_juntos + w3 * R_serie
+      const tOrd = [...state.t0].sort((a, b) => a - b);
+      const dtMin = 1.0 / (2.0 * N);
+      let rJuntos = 0.0;
+      let rSerie = 0.0;
+      for (let i = 0; i < tOrd.length - 1; i++) {
+        const d = tOrd[i + 1] - tOrd[i];
+        if (d < dtMin) rJuntos += (dtMin - d);
+        if (d > 1.0) rSerie += (d - 1.0);
+      }
+
+      const costoG =
+        state.w0 * varianza +
+        state.w1 * tMax +
+        state.w2 * rJuntos +
+        state.w3 * rSerie;
+      const fitness = 1.0 / (1.0 + costoG);
+
+      return {
+        N,
+        tMax,
+        mediaGlobal,
+        mediaMeseta,
+        varianza,
+        std,
+        vMax,
+        tAtVMax,
+        vMinMeseta,
+        deltaPico,
+        deltaPicoPct,
+        caidaVallePct,
+        costoG,
+        fitness,
+        tMesetaIni,
+        tMesetaFin
+      };
+    }
+
+    // =========================================================================
+    // ACTUALIZACIÓN DE INTERFAZ Y DIAGNÓSTICO TÉRMICO
+    // =========================================================================
+    function actualizarUI(m) {
+      document.getElementById('val-n').textContent = m.N;
+      document.getElementById('val-tmax').textContent = `${m.tMax.toFixed(2)} u.t.`;
+
+      const sliderTMax = document.getElementById('slider-tmax');
+      sliderTMax.min = '1.0';
+      sliderTMax.max = m.N.toFixed(2);
+      sliderTMax.value = Math.min(m.N, m.tMax).toFixed(2);
+
+      document.getElementById('lbl-tmax-mid').textContent = ((1.0 + m.N) / 2).toFixed(2);
+      document.getElementById('lbl-tmax-max').textContent = `${m.N.toFixed(2)} (Serie)`;
+
+      document.getElementById('kpi-media-meseta').textContent = m.mediaMeseta.toFixed(2);
+      document.getElementById('kpi-media-global').textContent = m.mediaGlobal.toFixed(2);
+      document.getElementById('kpi-varianza').textContent = m.varianza.toFixed(3);
+      document.getElementById('kpi-std').textContent = m.std.toFixed(3);
+      document.getElementById('kpi-delta-pico').textContent = `+${m.deltaPico.toFixed(2)}`;
+      document.getElementById('kpi-delta-pct').textContent = `+${m.deltaPicoPct.toFixed(1)}%`;
+      document.getElementById('kpi-vmax').textContent = m.vMax.toFixed(2);
+      document.getElementById('kpi-vmin').textContent = m.vMinMeseta.toFixed(2);
+      document.getElementById('kpi-fitness').textContent = m.fitness.toFixed(4);
+      document.getElementById('kpi-costo-g').textContent = `(G=${m.costoG.toFixed(2)})`;
+
+      const compresion = ((m.tMax - m.N) / m.N) * 100.0;
+      document.getElementById('kpi-compresion').textContent = `${compresion.toFixed(1)}%`;
+
+      // Diagnóstico térmico del ingenio
+      const card = document.getElementById('diagnostico-card');
+      const icon = document.getElementById('diagnostico-icon');
+      const titulo = document.getElementById('diagnostico-titulo');
+      const desc = document.getElementById('diagnostico-desc');
+
+      if (m.vMax > 3.2 || m.tMax < 1.35) {
+        card.className = 'lg:col-span-4 rounded-xl border p-3.5 shadow-sm flex flex-col justify-between transition-colors duration-200 bg-rose-50 border-rose-200';
+        icon.className = 'mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-rose-600 text-white font-bold text-sm';
+        icon.textContent = '!';
+        titulo.className = 'text-sm font-bold text-rose-900 mt-0.5';
+        titulo.textContent = 'Alerta: Pico Brusco → Encendido de Gas Natural';
+        desc.className = 'text-xs text-rose-800 mt-1 leading-relaxed';
+        desc.textContent = `Demanda máxima de ${m.vMax.toFixed(2)} u.v. Por la inercia de la caldera bagacera, cae la presión del colector y se quema gas natural auxiliar.`;
+      } else if (m.caidaVallePct > 25.0 || m.vMinMeseta < 0.45) {
+        card.className = 'lg:col-span-4 rounded-xl border p-3.5 shadow-sm flex flex-col justify-between transition-colors duration-200 bg-amber-50 border-amber-200';
+        icon.className = 'mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-amber-600 text-white font-bold text-sm';
+        icon.textContent = '▲';
+        titulo.className = 'text-sm font-bold text-amber-900 mt-0.5';
+        titulo.textContent = 'Alerta: Valles Profundos → Sobrepresión y Venteo';
+        desc.className = 'text-xs text-amber-800 mt-1 leading-relaxed';
+        desc.textContent = `Los valles caen un ${m.caidaVallePct.toFixed(0)}% debajo de la media. Mientras la parrilla de bagazo sigue ardiendo, sube la presión y se ventea vapor.`;
+      } else if (m.deltaPicoPct > 16.0) {
+        card.className = 'lg:col-span-4 rounded-xl border p-3.5 shadow-sm flex flex-col justify-between transition-colors duration-200 bg-indigo-50 border-indigo-200';
+        icon.className = 'mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-indigo-600 text-white font-bold text-sm';
+        icon.textContent = '~';
+        titulo.className = 'text-sm font-bold text-indigo-900 mt-0.5';
+        titulo.textContent = 'Subóptimo: Solapamiento Desbalanceado';
+        desc.className = 'text-xs text-indigo-800 mt-1 leading-relaxed';
+        desc.textContent = `El pico supera la media en +${m.deltaPicoPct.toFixed(1)}% (fuera de la banda ±15%). Reacomoda los arranques para aplanar la meseta.`;
+      } else {
+        card.className = 'lg:col-span-4 rounded-xl border p-3.5 shadow-sm flex flex-col justify-between transition-colors duration-200 bg-emerald-50 border-emerald-200';
+        icon.className = 'mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-emerald-600 text-white font-bold text-sm';
+        icon.textContent = '✓';
+        titulo.className = 'text-sm font-bold text-emerald-900 mt-0.5';
+        titulo.textContent = 'Régimen Estable — Meseta Óptima';
+        desc.className = 'text-xs text-emerald-800 mt-1 leading-relaxed';
+        desc.textContent = `Variación acotada (+${m.deltaPicoPct.toFixed(1)}% respecto a la media ${m.mediaMeseta.toFixed(2)}). Operación continua sin gas natural ni venteo.`;
+      }
+    }
+
+    // =========================================================================
+    // UTILIDADES DE DIBUJO EN CANVAS
+    // =========================================================================
+    function setupCanvasDPR(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    // =========================================================================
+    // RENDERIZADO DEL GRÁFICO PRINCIPAL: PERFIL DE CONSUMO DE VAPOR
+    // =========================================================================
+    let vaporLayout = null;
+
+    function renderVapor(m) {
+      const canvas = document.getElementById('canvas-vapor');
+      const { ctx, width, height } = setupCanvasDPR(canvas);
+
+      const pad = { top: 54, right: 32, bottom: 42, left: 56 };
+      const plotW = Math.max(60, width - pad.left - pad.right);
+      const plotH = Math.max(60, height - pad.top - pad.bottom);
+
+      const xMax = Math.max(m.tMax * 1.08, m.tMax + 0.35);
+      const techoDatos = Math.max(1.3, m.vMax, m.mediaMeseta * 1.15);
+      const yMax = techoDatos * 1.32; // Holgura superior limpia para etiquetas
+
+      const toX = t => pad.left + (t / xMax) * plotW;
+      const toY = v => pad.top + plotH - (v / yMax) * plotH;
+      const fromX = px => ((px - pad.left) / plotW) * xMax;
+      const fromY = py => ((pad.top + plotH - py) / plotH) * yMax;
+
+      vaporLayout = { pad, plotW, plotH, xMax, yMax, toX, toY, fromX, fromY };
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Fondo blanco del área de trazado
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(pad.left, pad.top, plotW, plotH);
+
+      // Cuadrícula Y
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      const yStep = yMax <= 2.5 ? 0.5 : yMax <= 6 ? 1.0 : 2.0;
+      for (let yv = 0; yv <= yMax + 1e-6; yv += yStep) {
+        const py = toY(yv);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+        ctx.fillText(yv.toFixed(1), pad.left - 8, py);
+      }
+
+      // Cuadrícula X
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const xStep = xMax <= 6 ? 0.5 : xMax <= 12 ? 1.0 : 2.0;
+      for (let xv = 0; xv <= xMax + 1e-6; xv += xStep) {
+        const px = toX(xv);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+        ctx.fillText(xv.toFixed(1), px, pad.top + plotH + 8);
+      }
+
+      // Etiquetas de ejes
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 12px "Inter", sans-serif';
+      ctx.fillText('Tiempo del Ciclo (unidades de tiempo)', pad.left + plotW / 2, height - 16);
+
+      ctx.save();
+      ctx.translate(16, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Consumo de Vapor (u.v.)', 0, 0);
+      ctx.restore();
+
+      const yMedia = toY(m.mediaMeseta);
+      const yVMax = toY(m.vMax);
+      const xPico = toX(m.tAtVMax);
+      const xTMax = toX(m.tMax);
+
+      // 1. Banda de Tolerancia ±15% alrededor de la Media de la Meseta
+      if (state.showBanda15 && m.mediaMeseta > 0.05) {
+        const yTop15 = toY(Math.min(yMax, m.mediaMeseta * 1.15));
+        const yBot15 = toY(Math.max(0, m.mediaMeseta * 0.85));
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.13)';
+        ctx.fillRect(pad.left, yTop15, plotW, yBot15 - yTop15);
+
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, yTop15);
+        ctx.lineTo(pad.left + plotW, yTop15);
+        ctx.moveTo(pad.left, yBot15);
+        ctx.lineTo(pad.left + plotW, yBot15);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 2. Banda de Diferencia entre Pico Máximo y Media (ΔPico = V_max - Media)
+      if (state.showBandaPico && m.deltaPico > 0.005) {
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.14)';
+        ctx.fillRect(pad.left, yVMax, plotW, yMedia - yVMax);
+
+        ctx.strokeStyle = 'rgba(225, 29, 72, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, yVMax);
+        ctx.lineTo(pad.left + plotW, yVMax);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 3. Línea Horizontal de la Media de la Meseta
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 4, 2, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, yMedia);
+      ctx.lineTo(pad.left + plotW, yMedia);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 4. Parábolas Individuales de los N tachos
+      if (state.showParabolas) {
+        const stepsInd = 80;
+        for (let i = 0; i < state.N; i++) {
+          const tStart = state.t0[i];
+          const color = PALETTE[i % PALETTE.length];
+          const isHighlighted =
+            (state.dragMode === 'tacho' && state.dragIndex === i) ||
+            (state.hoverTarget && state.hoverTarget.type === 'tacho' && state.hoverTarget.index === i);
+
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = isHighlighted ? 0.95 : 0.45;
+          ctx.lineWidth = isHighlighted ? 2.6 : 1.4;
+          ctx.setLineDash(isHighlighted ? [] : [5, 4]);
+
+          ctx.beginPath();
+          for (let s = 0; s <= stepsInd; s++) {
+            const t = tStart + (s / stepsInd);
+            const v = vaporTacho(t, tStart);
+            const px = toX(t);
+            const py = toY(v);
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          // Punto manipulable en el vértice de cada parábola
+          const pxPeak = toX(tStart + 0.5);
+          const pyPeak = toY(1.0);
+          ctx.setLineDash([]);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(pxPeak, pyPeak, isHighlighted ? 5.5 : 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1.0;
+        ctx.setLineDash([]);
+      }
+
+      // 5. Línea Vertical de tMAX
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(xTMax, pad.top);
+      ctx.lineTo(xTMax, pad.top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 6. Curva Principal de Vapor Total
+      const isCurveActive =
+        state.dragMode === 'curve' ||
+        (state.hoverTarget && state.hoverTarget.type === 'curve');
+
+      const totalSteps = 500;
+      ctx.beginPath();
+      for (let s = 0; s <= totalSteps; s++) {
+        const t = (s / totalSteps) * xMax;
+        const v = vaporTotal(t, state.t0);
+        const px = toX(t);
+        const py = toY(v);
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+
+      if (isCurveActive) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(2, 132, 199, 0.28)';
+        ctx.lineWidth = 10;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = isCurveActive ? '#0369a1' : '#0f172a';
+      ctx.lineWidth = 3.2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Nodos de control visuales sobre la curva negra
+      const anchorFracs = [0.22, 0.36, 0.50, 0.64, 0.78];
+      anchorFracs.forEach(frac => {
+        const tA = frac * m.tMax;
+        const vA = vaporTotal(tA, state.t0);
+        const pxA = toX(tA);
+        const pyA = toY(vA);
+        ctx.fillStyle = isCurveActive ? '#0284c7' : '#ffffff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pxA, pyA, isCurveActive ? 4.5 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // 7. Etiquetas Superiores Despejadas (sin superposición con la curva ni entre sí)
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      const topLaneY = 14;
+      const boxH = 22;
+
+      // 7a. Cartel Media (fijo arriba a la izquierda con guía hacia la línea de media)
+      const txtMedia = `Media = ${m.mediaMeseta.toFixed(2)}`;
+      const wMedia = ctx.measureText(txtMedia).width + 16;
+      const xMediaBox = pad.left + 8;
+
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(xMediaBox + 10, topLaneY + boxH);
+      ctx.lineTo(xMediaBox + 10, yMedia);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.arc(xMediaBox + 10, yMedia, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.2;
+      drawRoundedRect(ctx, xMediaBox, topLaneY, wMedia, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b45309';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txtMedia, xMediaBox + wMedia / 2, topLaneY + boxH / 2);
+
+      // 7b. Cartel tMAX (arriba a la derecha junto a la línea vertical verde)
+      const txtTMax = `tMAX = ${m.tMax.toFixed(2)}`;
+      const wTMax = ctx.measureText(txtTMax).width + 14;
+      const xTMaxBox = Math.min(pad.left + plotW - wTMax - 4, Math.max(xMediaBox + wMedia + 12, xTMax - wTMax / 2));
+
+      ctx.fillStyle = '#f0fdf4';
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 1.2;
+      drawRoundedRect(ctx, xTMaxBox, topLaneY, wTMax, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#15803d';
+      ctx.fillText(txtTMax, xTMaxBox + wTMax / 2, topLaneY + boxH / 2);
+
+      // 7c. Cartel ΔPico (posicionado sobre yVMax, evitando colisionar con Media o tMAX)
+      if (state.showBandaPico && m.deltaPico > 0.005) {
+        const txtPico = `ΔPico: +${m.deltaPico.toFixed(2)} (+${m.deltaPicoPct.toFixed(1)}%)`;
+        const wPico = ctx.measureText(txtPico).width + 16;
+
+        // Marcador en el pico máximo real de la curva
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(xPico, yVMax, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Posición X centrada en el pico, acotada dentro del área de trazado
+        let xPicoBox = Math.max(pad.left + 6, Math.min(pad.left + plotW - wPico - 6, xPico - wPico / 2));
+        let yPicoBox = Math.max(topLaneY, yVMax - boxH - 16);
+
+        // Si invade la franja superior y choca horizontalmente con Media o tMAX, ajustamos X o Y
+        const chocaSuperior = yPicoBox < topLaneY + boxH + 6;
+        if (chocaSuperior) {
+          const minXLibre = xMediaBox + wMedia + 8;
+          const maxXLibre = xTMaxBox - wPico - 8;
+          if (maxXLibre >= minXLibre) {
+            xPicoBox = Math.max(minXLibre, Math.min(maxXLibre, xPicoBox));
+            yPicoBox = topLaneY;
+          } else {
+            yPicoBox = topLaneY + boxH + 6;
+          }
+        }
+
+        // Línea guía punteada desde el cartel hasta el punto del pico máximo
+        ctx.strokeStyle = 'rgba(225, 29, 72, 0.75)';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xPicoBox + wPico / 2, yPicoBox + boxH);
+        ctx.lineTo(xPico, yVMax);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#fff1f2';
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.2;
+        drawRoundedRect(ctx, xPicoBox, yPicoBox, wPico, boxH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#be123c';
+        ctx.fillText(txtPico, xPicoBox + wPico / 2, yPicoBox + boxH / 2);
+      }
+
+      // Borde del área de trazado
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      // Tooltip flotante al pasar el cursor
+      if (state.mousePos && !state.dragMode) {
+        const { x, y } = state.mousePos;
+        if (x >= pad.left && x <= pad.left + plotW && y >= pad.top && y <= pad.top + plotH) {
+          const tCur = fromX(x);
+          const vCur = vaporTotal(tCur, state.t0);
+          const pyCur = toY(vCur);
+
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x, pad.top);
+          ctx.lineTo(x, pad.top + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.arc(x, pyCur, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          const tipTxt = `t=${tCur.toFixed(2)} | V=${vCur.toFixed(2)}`;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          const tw = ctx.measureText(tipTxt).width + 14;
+          const tx = x + tw + 14 > pad.left + plotW ? x - tw - 10 : x + 10;
+          const ty = Math.max(pad.top + 6, Math.min(pad.top + plotH - 28, pyCur - 12));
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          drawRoundedRect(ctx, tx, ty, tw, 22, 5);
+          ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tipTxt, tx + 7, ty + 11);
+        }
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO DEL DIAGRAMA DE GANTT SINCRONIZADO
+    // =========================================================================
+    let ganttLayout = null;
+
+    function renderGantt(m) {
+      const container = document.getElementById('gantt-container');
+      const targetHeight = Math.max(240, Math.min(440, state.N * 21 + 56));
+      container.style.height = `${targetHeight}px`;
+
+      const canvas = document.getElementById('canvas-gantt');
+      const { ctx, width, height } = setupCanvasDPR(canvas);
+
+      const pad = { top: 18, right: 32, bottom: 34, left: 68 };
+      const plotW = Math.max(60, width - pad.left - pad.right);
+      const plotH = Math.max(60, height - pad.top - pad.bottom);
+
+      const xMax = vaporLayout ? vaporLayout.xMax : Math.max(m.tMax * 1.08, m.tMax + 0.35);
+      const toX = t => pad.left + (t / xMax) * plotW;
+      const fromX = px => ((px - pad.left) / plotW) * xMax;
+
+      const rowH = plotH / state.N;
+      const barH = Math.max(10, Math.min(20, rowH * 0.68));
+
+      const bars = [];
+      ganttLayout = { pad, plotW, plotH, xMax, toX, fromX, bars };
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(pad.left, pad.top, plotW, plotH);
+
+      // Cuadrícula vertical X
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+
+      const xStep = xMax <= 6 ? 0.5 : xMax <= 12 ? 1.0 : 2.0;
+      for (let xv = 0; xv <= xMax + 1e-6; xv += xStep) {
+        const px = toX(xv);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+        ctx.fillText(xv.toFixed(1), px, pad.top + plotH + 6);
+      }
+
+      // Orden visual por tiempo de inicio para una escalera clara
+      const ordenados = state.t0
+        .map((val, idx) => ({ val, idx }))
+        .sort((a, b) => a.val - b.val);
+
+      ordenados.forEach((item, rowIdx) => {
+        const yCenter = pad.top + plotH - (rowIdx + 0.5) * rowH;
+        const yTop = yCenter - barH / 2;
+
+        // Etiqueta Tacho i
+        ctx.fillStyle = '#475569';
+        ctx.font = '500 11px "Inter", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`Tacho ${item.idx + 1}`, pad.left - 8, yCenter);
+
+        const x1 = toX(item.val);
+        const x2 = toX(item.val + 1.0);
+        const wBar = Math.max(8, x2 - x1);
+
+        bars.push({
+          tachoIdx: item.idx,
+          x: x1,
+          y: yTop,
+          w: wBar,
+          h: barH
+        });
+
+        const isSelected =
+          (state.dragMode === 'tacho' && state.dragIndex === item.idx) ||
+          (state.hoverTarget && state.hoverTarget.type === 'tacho' && state.hoverTarget.index === item.idx);
+
+        ctx.fillStyle = PALETTE[item.idx % PALETTE.length];
+        ctx.globalAlpha = isSelected ? 1.0 : 0.86;
+        drawRoundedRect(ctx, x1, yTop, wBar, barH, 4);
+        ctx.fill();
+
+        ctx.strokeStyle = isSelected ? '#0f172a' : 'rgba(15, 23, 42, 0.35)';
+        ctx.lineWidth = isSelected ? 2 : 1;
+        ctx.stroke();
+        ctx.globalAlpha = 1.0;
+
+        if (wBar > 34) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(item.val.toFixed(2), x1 + wBar / 2, yCenter);
+        }
+      });
+
+      // Línea vertical tMAX
+      const xTMax = toX(m.tMax);
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(xTMax, pad.top);
+      ctx.lineTo(xTMax, pad.top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+    }
+
+    // =========================================================================
+    // CICLO DE ACTUALIZACIÓN GENERAL
+    // =========================================================================
+    function refreshAll() {
+      const metricas = calcularMetricas();
+      actualizarUI(metricas);
+      renderVapor(metricas);
+      renderGantt(metricas);
+    }
+
+    // =========================================================================
+    // DETECCIÓN DE INTERACCIÓN Y ARRASTRE EN AMBOS CANVAS
+    // =========================================================================
+    function getPointerCoords(evt, canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function detectarObjetivoVapor(px, py) {
+      if (!vaporLayout) return null;
+      const { pad, plotW, plotH, fromX, toY } = vaporLayout;
+      if (px < pad.left - 10 || px > pad.left + plotW + 10 || py < pad.top - 10 || py > pad.top + plotH + 10) {
+        return null;
+      }
+
+      const tCursor = fromX(px);
+      // 1. Prioridad: cercanía a la curva negra de Vapor Total
+      const vTot = vaporTotal(tCursor, state.t0);
+      const pyTot = toY(vTot);
+      if (Math.abs(py - pyTot) <= 16) {
+        return { type: 'curve', index: -1 };
+      }
+
+      // 2. Cercanía al vértice o trazo de una parábola individual
+      if (state.showParabolas) {
+        let mejorDist = 16;
+        let mejorIdx = -1;
+        for (let i = 0; i < state.N; i++) {
+          const t0 = state.t0[i];
+          if (tCursor >= t0 - 0.08 && tCursor <= t0 + 1.08) {
+            const vInd = vaporTacho(Math.max(t0, Math.min(t0 + 1, tCursor)), t0);
+            const pyInd = toY(vInd);
+            const d = Math.abs(py - pyInd);
+            if (d < mejorDist) {
+              mejorDist = d;
+              mejorIdx = i;
+            }
+          }
+        }
+        if (mejorIdx !== -1) {
+          return { type: 'tacho', index: mejorIdx };
+        }
+      }
+      return null;
+    }
+
+    function setBadgeModo(texto, activo = false) {
+      const badge = document.getElementById('interaction-badge');
+      badge.textContent = texto;
+      badge.className = activo
+        ? 'self-start sm:self-center px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 border border-sky-300'
+        : 'self-start sm:self-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200';
+    }
+
+    // Eventos en Canvas Vapor
+    const canvasVapor = document.getElementById('canvas-vapor');
+
+    function onVaporDown(evt) {
+      const pos = getPointerCoords(evt, canvasVapor);
+      const target = detectarObjetivoVapor(pos.x, pos.y);
+      if (!target) return;
+
+      evt.preventDefault();
+      state.dragMode = target.type;
+      state.dragIndex = target.index;
+      state.dragStartX = pos.x;
+      state.dragStartY = pos.y;
+      state.dragInitialT0 = [...state.t0];
+      state.dragInitialTMax = getTMax(state.t0);
+
+      if (target.type === 'curve') {
+        setBadgeModo('Arrastrando Curva Total (ajustando tMAX y altura)', true);
+      } else {
+        setBadgeModo(`Arrastrando Tacho ${target.index + 1}`, true);
+      }
+      refreshAll();
+    }
+
+    function onVaporMove(evt) {
+      const pos = getPointerCoords(evt, canvasVapor);
+      state.mousePos = pos;
+
+      if (!state.dragMode) {
+        state.hoverTarget = detectarObjetivoVapor(pos.x, pos.y);
+        canvasVapor.style.cursor = state.hoverTarget ? 'grab' : 'crosshair';
+        refreshAll();
+        return;
+      }
+
+      evt.preventDefault();
+      canvasVapor.style.cursor = 'grabbing';
+
+      const dxPx = pos.x - state.dragStartX;
+      const dyPx = pos.y - state.dragStartY;
+      const dt = (dxPx / vaporLayout.plotW) * vaporLayout.xMax;
+      const dv = -(dyPx / vaporLayout.plotH) * vaporLayout.yMax;
+
+      if (state.dragMode === 'curve') {
+        // Arrastrar hacia derecha/abajo estira tMAX; arrastrar hacia izquierda/arriba comprime tMAX
+        const deltaTMax = dt - dv * 1.4;
+        escalarATMax(state.dragInitialTMax + deltaTMax, state.dragInitialT0);
+      } else if (state.dragMode === 'tacho') {
+        const nuevoArr = [...state.dragInitialT0];
+        nuevoArr[state.dragIndex] = Math.max(-0.5, Math.min(state.N + 1, state.dragInitialT0[state.dragIndex] + dt));
+        state.t0 = normalizarT0(nuevoArr);
+      }
+
+      refreshAll();
+    }
+
+    function onPointerUp() {
+      if (state.dragMode) {
+        state.dragMode = null;
+        state.dragIndex = -1;
+        canvasVapor.style.cursor = 'crosshair';
+        canvasGantt.style.cursor = 'default';
+        setBadgeModo('Modo: Listo para arrastrar', false);
+        refreshAll();
+      }
+    }
+
+    canvasVapor.addEventListener('mousedown', onVaporDown);
+    canvasVapor.addEventListener('mousemove', onVaporMove);
+    canvasVapor.addEventListener('mouseleave', () => {
+      state.mousePos = null;
+      if (!state.dragMode) {
+        state.hoverTarget = null;
+        refreshAll();
+      }
+    });
+    canvasVapor.addEventListener('touchstart', onVaporDown, { passive: false });
+    canvasVapor.addEventListener('touchmove', onVaporMove, { passive: false });
+
+    // Eventos en Canvas Gantt
+    const canvasGantt = document.getElementById('canvas-gantt');
+
+    function detectarBarraGantt(px, py) {
+      if (!ganttLayout) return null;
+      for (let i = 0; i < ganttLayout.bars.length; i++) {
+        const b = ganttLayout.bars[i];
+        if (px >= b.x - 4 && px <= b.x + b.w + 4 && py >= b.y - 3 && py <= b.y + b.h + 3) {
+          return { type: 'tacho', index: b.tachoIdx };
+        }
+      }
+      return null;
+    }
+
+    function onGanttDown(evt) {
+      const pos = getPointerCoords(evt, canvasGantt);
+      const target = detectarBarraGantt(pos.x, pos.y);
+      if (!target) return;
+
+      evt.preventDefault();
+      state.dragMode = 'tacho';
+      state.dragIndex = target.index;
+      state.dragStartX = pos.x;
+      state.dragInitialT0 = [...state.t0];
+      setBadgeModo(`Arrastrando Tacho ${target.index + 1} en Gantt`, true);
+      refreshAll();
+    }
+
+    function onGanttMove(evt) {
+      const pos = getPointerCoords(evt, canvasGantt);
+      if (!state.dragMode) {
+        state.hoverTarget = detectarBarraGantt(pos.x, pos.y);
+        canvasGantt.style.cursor = state.hoverTarget ? 'ew-resize' : 'default';
+        refreshAll();
+        return;
+      }
+
+      if (state.dragMode === 'tacho' && ganttLayout) {
+        evt.preventDefault();
+        canvasGantt.style.cursor = 'grabbing';
+        const dxPx = pos.x - state.dragStartX;
+        const dt = (dxPx / ganttLayout.plotW) * ganttLayout.xMax;
+        const nuevoArr = [...state.dragInitialT0];
+        nuevoArr[state.dragIndex] = Math.max(-0.5, Math.min(state.N + 1, state.dragInitialT0[state.dragIndex] + dt));
+        state.t0 = normalizarT0(nuevoArr);
+        refreshAll();
+      }
+    }
+
+    canvasGantt.addEventListener('mousedown', onGanttDown);
+    canvasGantt.addEventListener('mousemove', onGanttMove);
+    canvasGantt.addEventListener('touchstart', onGanttDown, { passive: false });
+    canvasGantt.addEventListener('touchmove', onGanttMove, { passive: false });
+
+    window.addEventListener('mouseup', onPointerUp);
+    window.addEventListener('touchend', onPointerUp);
+    window.addEventListener('resize', refreshAll);
+
+    // =========================================================================
+    // CONTROLES DE UI (SLIDERS, BOTONES Y CHECKBOXES)
+    // =========================================================================
+    function cambiarN(nuevoN) {
+      const clamped = Math.max(5, Math.min(20, nuevoN));
+      state.N = clamped;
+      document.getElementById('slider-n').value = clamped;
+      if (state.autoPesos) {
+        aplicarPesosSugeridos(clamped);
+      }
+      setEscenarioOptimo(clamped);
+      refreshAll();
+    }
+
+    document.getElementById('chk-auto-pesos').addEventListener('change', e => {
+      state.autoPesos = e.target.checked;
+      if (state.autoPesos) {
+        aplicarPesosSugeridos(state.N);
+        refreshAll();
+      }
+    });
+
+    document.getElementById('btn-reset-pesos').addEventListener('click', () => {
+      aplicarPesosSugeridos(state.N);
+      refreshAll();
+    });
+
+    [
+      { id: 'input-w0', key: 'w0' },
+      { id: 'input-w1', key: 'w1' },
+      { id: 'input-w2', key: 'w2' },
+      { id: 'input-w3', key: 'w3' }
+    ].forEach(({ id, key }) => {
+      document.getElementById(id).addEventListener('input', e => {
+        const val = parseFloat(e.target.value);
+        state[key] = Number.isFinite(val) && val >= 0 ? val : 0.0;
+        state.autoPesos = false;
+        document.getElementById('chk-auto-pesos').checked = false;
+        refreshAll();
+      });
+    });
+
+    document.getElementById('slider-n').addEventListener('input', e => {
+      cambiarN(parseInt(e.target.value, 10));
+    });
+    document.getElementById('btn-n-minus').addEventListener('click', () => cambiarN(state.N - 1));
+    document.getElementById('btn-n-plus').addEventListener('click', () => cambiarN(state.N + 1));
+
+    document.getElementById('slider-tmax').addEventListener('input', e => {
+      escalarATMax(parseFloat(e.target.value));
+      refreshAll();
+    });
+
+    document.getElementById('chk-banda-pico').addEventListener('change', e => {
+      state.showBandaPico = e.target.checked;
+      refreshAll();
+    });
+    document.getElementById('chk-banda-15').addEventListener('change', e => {
+      state.showBanda15 = e.target.checked;
+      refreshAll();
+    });
+    document.getElementById('chk-parabolas').addEventListener('change', e => {
+      state.showParabolas = e.target.checked;
+      refreshAll();
+    });
+
+    // Botones de escenarios
+    document.getElementById('btn-optimo').addEventListener('click', () => {
+      setEscenarioOptimo(state.N);
+      refreshAll();
+    });
+    document.getElementById('btn-trivial1').addEventListener('click', () => {
+      setEscenarioTrivial1(state.N);
+      refreshAll();
+    });
+    document.getElementById('btn-trivial2').addEventListener('click', () => {
+      setEscenarioTrivial2(state.N);
+      refreshAll();
+    });
+    document.getElementById('btn-desbalanceado').addEventListener('click', () => {
+      setEscenarioDesbalanceado(state.N);
+      refreshAll();
+    });
+    document.getElementById('btn-aleatorio').addEventListener('click', () => {
+      setEscenarioAleatorio(state.N);
+      refreshAll();
+    });
+
+    // =========================================================================
+    // INICIALIZACIÓN AL CARGAR LA PÁGINA
+    // =========================================================================
+    window.onload = function () {
+      aplicarPesosSugeridos(state.N);
+      setEscenarioOptimo(state.N);
+      refreshAll();
+    };
+  </script>
+</body>
+</html>
